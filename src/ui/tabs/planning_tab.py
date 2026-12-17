@@ -12,7 +12,7 @@ from PyQt6.uic import loadUi
 from ui.dialogs.edit_date import EditDateDialog
 from ui.widgets.custom_calendar import CustomCalendar
 from database import Planning, Series, Seasons, Friends, FriendsPlanning
-from core import SEASONS_STATES
+from core import SEASONS_STATES, AIRING_COLOR
 from common import display_view_history_dialog, goto_to_serie_data
 from utils import pre_update_qtablewidget, post_update_qtablewidget
 
@@ -209,68 +209,54 @@ class PlanningTab(QWidget):
         row_count = len(episodes_to_watch)
         pre_update_qtablewidget(self.tableWidget_6, row_count)
 
-        for col_index, row_data in enumerate(episodes_to_watch):
-            # Id
-            ids = f"{row_data.serie.sort_id:03d} - {row_data.sort_id}"
-            item = QTableWidgetItem(ids)
-            item.setToolTip(item.text())
-            item.setData(Qt.ItemDataRole.UserRole, row_data.id)
-            self.tableWidget_6.setItem(col_index, 0, item)
-
-            # Série
-            item = QTableWidgetItem(row_data.serie.name)
-            item.setToolTip(item.text())
-            item.setData(Qt.ItemDataRole.UserRole, row_data.id)
-            self.tableWidget_6.setItem(col_index, 1, item)
-
-            # Saison
-            item = QTableWidgetItem(row_data.name)
-            item.setToolTip(item.text())
-            self.tableWidget_6.setItem(col_index, 2, item)
-
-            # Type
-            item = QTableWidgetItem(row_data.type.name)
-            item.setToolTip(item.text())
-            self.tableWidget_6.setItem(col_index, 3, item)
-
-            # État
-            season_state = SEASONS_STATES[row_data.state]
-            item = QTableWidgetItem(season_state["name"])
-            item.setIcon(QIcon(os.path.join(os.path.dirname(__file__), "../../resources/icons/", season_state["icon"])))
-            item.setToolTip(item.text())
-            self.tableWidget_6.setItem(col_index, 4, item)
-
-            # En diffusion
-            airing = self.tr("Oui") if row_data.airing else self.tr("Non")
-            item = QTableWidgetItem(airing)
-
-            if row_data.airing:
-                item.setForeground(QColor("#039d09"))
-
-            item.setToolTip(item.text())
-            self.tableWidget_6.setItem(col_index, 5, item)
-
-            # Episode
+        for row_index, row_data in enumerate(episodes_to_watch):
+            # Prochain épisode
             next_episode_index = int(row_data.watched_episodes) + 1
             next_episode_text = f"{next_episode_index} / {row_data.episodes}"
-            item = QTableWidgetItem(next_episode_text)
 
-            item.setToolTip(item.text())
-            self.tableWidget_6.setItem(col_index, 6, item)
+            columns = [
+                f"{row_data.serie.sort_id:03d} - {row_data.sort_id}", row_data.serie.name, row_data.name, row_data.type.name,
+                SEASONS_STATES[row_data.state], self.tr("Oui") if row_data.airing else self.tr("Non"), next_episode_text,
+                int(row_data.watched_episodes)
+            ]
 
-            # Progression
-            progress_bar = QProgressBar(self)
-            progress_bar.setMinimum(0)
-            progress_bar.setMaximum(row_data.episodes)
-            progress_bar.setValue(
-                row_data.watched_episodes)  # Car si un film donc épisode 1 / 1 on à déja une barre à 100%
+            for col_index, value in enumerate(columns):
+                if col_index == 4:
+                    item = QTableWidgetItem(value["name"])
+                    item.setToolTip(item.text())
+                    item.setIcon(QIcon(os.path.join(os.path.dirname(__file__), "../../resources/icons/", value["icon"])))
 
-            # Style différent si on est sous Windows
-            if platform.system() == "Windows":
-                progress_bar.setStyleSheet("QProgressBar::chunk ""{""background-color: #2B65EC;""}")
-                progress_bar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                elif col_index != 7:
+                    item = QTableWidgetItem(value)
+                    item.setToolTip(item.text())
 
-            self.tableWidget_6.setCellWidget(col_index, 7, progress_bar)
+                # Etat de la diffusion (couleur sur l'id et sur le texte de la colonne)
+                if col_index == 0 and row_data.airing:          
+                    item.setBackground(QColor(AIRING_COLOR))
+
+                elif col_index == 5 and row_data.airing:            
+                    item.setForeground(QColor(AIRING_COLOR))
+
+                # Juste pour la premiere colonne
+                if col_index == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, row_data.id)
+
+                # Progression
+                if col_index == 7:
+                    progress_bar = QProgressBar(self)
+                    progress_bar.setMinimum(0)
+                    progress_bar.setMaximum(row_data.episodes)
+                    progress_bar.setValue(value)  # Car si un film donc épisode 1 / 1 on à déja une barre à 100%
+
+                    # Style différent si on est sous Windows
+                    if platform.system() == "Windows":
+                        progress_bar.setStyleSheet("QProgressBar::chunk ""{""background-color: #2B65EC;""}")
+                        progress_bar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+                    self.tableWidget_6.setCellWidget(row_index, col_index, progress_bar)
+
+                else:
+                    self.tableWidget_6.setItem(row_index, col_index, item)
 
         # self.tableWidget_6.clearSelection() # On ne le laisse pas car ça peut etre utile pour valider plusieurs fois des épisodes d'une même saison à la suite
         post_update_qtablewidget(self.tableWidget_6, ["clearSelection"])

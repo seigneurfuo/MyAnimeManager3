@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QWidget, QTableWidgetItem, QCheckBox, QHeaderView, Q
 from PyQt6.uic import loadUi
 from peewee import JOIN
 
-from core import SEASONS_STATES, RATING_LEVELS
+from core import SEASONS_STATES, RATING_LEVELS, AIRING_COLOR
 from common import display_view_history_dialog
 from database import Series, Seasons, Friends, Planning, FriendsPlanning, SeasonsTypes
 from utils import load_cover, get_season_age, export_qtablewidget, order_by, pre_update_qtablewidget, post_update_qtablewidget
@@ -172,7 +172,7 @@ class List2(QWidget):
             item = QTableWidgetItem(airing)
 
             if season.airing:
-                item.setForeground(QColor("#039d09"))
+                item.setForeground(QColor(AIRING_COLOR))
 
             item.setToolTip(item.text())
             self.tableWidget.setItem(row_index, columns_count, item)
